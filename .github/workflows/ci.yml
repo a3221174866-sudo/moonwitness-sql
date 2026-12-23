@@ -32,3 +32,28 @@ jobs:
           name: moonwitness-offline
           path: dist/
           if-no-files-found: error
+      - name: Stage the standalone page only
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: mkdir public && cp dist/index.html public/
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: public
+  deploy:
+    name: Publish verified demo
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
