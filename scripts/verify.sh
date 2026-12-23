@@ -11,5 +11,6 @@ moon run examples/basic --target native | sqlite3 -batch -bail :memory:
 node --check web/app.js
 node --check web/worker.js
 node scripts/bundle.mjs
+node scripts/check-bundle.mjs
 node scripts/check-sqlite.mjs
 moon package --list
