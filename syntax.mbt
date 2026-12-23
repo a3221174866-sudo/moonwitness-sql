@@ -1,5 +1,6 @@
 // Scalars never use floating point. A NULL value and an unknown predicate have
 // different types, so a WHERE filter cannot coerce either to a host boolean.
+
 ///|
 #derive(Eq, Hash)
 pub(all) enum Cell {

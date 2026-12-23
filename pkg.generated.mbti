@@ -1,11 +1,50 @@
 // Generated file, DON'T EDIT IT
 package "a3221174866-sudo/moonwitness_sql"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
+pub fn evaluate(String, Array[Table]) -> Output raise SqlError
 
 // Errors
+pub(all) suberror SqlError {
+  Invalid(String)
+}
 
 // Types and methods
+#derive(Eq, Hash)
+pub(all) enum Cell {
+  Null
+  Num(Int32)
+  Txt(String)
+}
+pub impl @json.ToJson for Cell
+
+#derive(@json.ToJson)
+pub struct Output {
+  columns : Array[String]
+  rows : Array[Array[Cell]]
+  trace : Trace
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Table {
+  name : String
+  columns : Array[String]
+  rows : Array[Array[Cell]]
+}
+
+#derive(@json.ToJson)
+pub struct Trace {
+  input : Int32
+  joined : Int32
+  padded : Int32
+  filtered : Int32
+  projected : Int32
+  output : Int32
+}
 
 // Type aliases
 
