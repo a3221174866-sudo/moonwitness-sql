@@ -8,12 +8,27 @@ import {
 // Values
 pub fn evaluate(String, Array[Table]) -> Output raise SqlError
 
+pub fn report_error(String) -> String
+
+pub fn search(String, String, budget? : Int32, max_rows? : Int32) -> Verdict raise SqlError
+
 // Errors
 pub(all) suberror SqlError {
   Invalid(String)
 }
 
 // Types and methods
+#derive(@json.ToJson)
+pub struct Bounds {
+  checked : Int32
+  budget : Int32
+  max_rows : Int32
+  domain : Array[Cell]
+  schema : Array[Table]
+  numeric : Array[(String, String)]
+  exhausted : Bool
+}
+
 #derive(Eq, Hash)
 pub(all) enum Cell {
   Null
@@ -21,6 +36,13 @@ pub(all) enum Cell {
   Txt(String)
 }
 pub impl @json.ToJson for Cell
+
+#derive(@json.ToJson)
+pub struct Difference {
+  row : Array[Cell]
+  before : Int32
+  after : Int32
+}
 
 #derive(@json.ToJson)
 pub struct Output {
@@ -44,6 +66,24 @@ pub struct Trace {
   filtered : Int32
   projected : Int32
   output : Int32
+}
+
+pub(all) enum Verdict {
+  Found(Witness, Bounds)
+  NotFound(Bounds)
+}
+pub fn Verdict::report(Self) -> String
+
+#derive(@json.ToJson)
+pub struct Witness {
+  tables : Array[Table]
+  original : Output
+  rewritten : Output
+  delta : Array[Difference]
+  start_rows : Int32
+  removed : Int32
+  shrink_checks : Int32
+  sql : String
 }
 
 // Type aliases

@@ -1,0 +1,19 @@
+// Generated file, DON'T EDIT IT
+package "a3221174866-sudo/moonwitness_sql/cmd/web"
+
+// Values
+pub fn compare(Int32, Int32) -> Int32
+
+pub fn push(Int32, Int32) -> Unit
+
+pub fn read(Int32) -> Int32
+
+pub fn reset() -> Unit
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,5 @@
+import {
+  "a3221174866-sudo/moonwitness_sql" @sql,
+}
+
+pkgtype(kind: "executable")
