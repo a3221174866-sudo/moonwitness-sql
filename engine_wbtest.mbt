@@ -134,3 +134,25 @@ test "SQLite BINARY compares by byte prefix, never by byte length first" {
     [[Txt("🦊")], [Txt("z")]],
   )
 }
+
+///|
+test "self-join sum stays in range at the public evaluation limit" {
+  let db = data(Array::make(32, [Num(0), Num(1000000)]))
+  let sql = "select sum(a.v),count(*) from t a inner join t b on a.k=b.k"
+  assert_true(evaluate(sql, db).rows == [[Num(1024000000), Num(1024)]])
+  db[0].rows.push([Num(0), Num(0)])
+  assert_true(fails_eval(sql, db))
+}
+
+///|
+test "schema width and duplicate names are validated before execution" {
+  let table : Table = { name: "t", columns: ["k", "k"], rows: [], }
+  assert_true(fails_eval("select k from t", [table]))
+  assert_true(fails_eval("select a,b,c,d,e,f,g,h,i from t", []))
+  let t : Table = {
+    name: "t",
+    columns: Array::makei(65, i => "col" + i.to_string()),
+    rows: [],
+  }
+  assert_true(fails_eval("select col0 from t", [t]))
+}

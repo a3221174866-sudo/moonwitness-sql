@@ -119,3 +119,25 @@ test "a filter on the last RHS column is reachable under a small budget" {
   }
   assert_true(w.original.rows.length() + w.rewritten.rows.length() == 1)
 }
+
+///|
+test "reject ambiguous aliases instead of inventing data columns" {
+  for
+    sql in [
+      "select k as y from t where y=1", "select k y from t group by y", "select count(*) as n from t having max(n)>0",
+      "select 1 as expr from t where expr is null",
+    ] {
+    let rejected = try {
+      ignore(search(sql, sql))
+      false
+    } catch {
+      Invalid(_) => true
+    }
+    assert_true(rejected)
+  }
+  let q = "select k as y from t where t.y=1"
+  guard search(q, q, budget=1) is NotFound(b) else { fail("qualified column") }
+  assert_true(b.schema[0].columns == ["k", "y"])
+  let s = "select k as k from t where k=1"
+  assert_true(search(s, s) is NotFound(_))
+}

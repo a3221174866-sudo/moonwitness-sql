@@ -68,7 +68,13 @@ for(const db of dbs) for(const q of statements) {
   count++
 }
 const prefix = 'SELECT a.id,b.state FROM a LEFT JOIN b ON a.id=b.id'
+const late = "SELECT a.id,b.total FROM a LEFT JOIN b ON a.id=b.id WHERE b.status="
 const pairs = [
+ [late+"'paid'",late+"'open'"],
+ ["SELECT a.k,b.v FROM t a LEFT OUTER JOIN t b ON a.k=b.k AND b.v<=0","SELECT a.k,b.v FROM t a INNER JOIN t b ON a.k=b.k WHERE b.v<=0"],
+ ["SELECT min(k) as lo FROM t","SELECT max(k) AS hi FROM t"],
+ ["SELECT k FROM t WHERE (k>=-1 AND k<=1) OR k IS NULL","SELECT k FROM t WHERE NOT (k < -1 OR k>1)"],
+ ["SELECT k,COUNT(v) AS n FROM t GROUP BY k HAVING COUNT(v)>0","SELECT k,COUNT(*) AS n FROM t GROUP BY k HAVING COUNT(*)>0"],
  [prefix+" AND b.state='paid'",prefix+" WHERE b.state='paid'"],
  [prefix,prefix.replace('LEFT','INNER')],
  ['SELECT count(*) FROM t','SELECT count(k) FROM t'],
@@ -117,7 +123,8 @@ for (const limit of [1,31,4096]) {
   assert.equal(r.status,'not_found')
   assert.equal(r.bounds.exhausted,limit>=31)
 }
-for (const q of ['','select * from a',same+';drop table t','SELECT x FROM t WHERE (((x','SELECT 999999999999999 FROM t']) {
+const invalid=['','select * from a',same+';drop table t','SELECT x FROM t WHERE (((x','SELECT 999999999999999 FROM t','select k as y from t where y=1','select k from t group by k having max(k)>sum(\'1\')']
+for (const q of invalid) {
   const r=spawnSync(bin,['--json',q,same],{encoding:'utf8'})
   assert.equal(r.status,2)
   assert.deepEqual(checkWeb(q,same),JSON.parse(r.stdout))
@@ -125,4 +132,4 @@ for (const q of ['','select * from a',same+';drop table t','SELECT x FROM t WHER
 const miss=spawnSync(bin,['--sql',same,same],{encoding:'utf8'})
 assert.equal(miss.status,1)
 assert.equal(miss.stdout,'')
-console.log(JSON.stringify({databases:dbs.length,queries:statements.length,sqlite_comparisons:count,replayed_pairs:pairs.length,irreducibility_checks:deleted,miss_checks:3,invalid_checks:5}))
+console.log(JSON.stringify({databases:dbs.length,queries:statements.length,sqlite_comparisons:count,replayed_pairs:pairs.length,irreducibility_checks:deleted,miss_checks:3,invalid_checks:invalid.length}))

@@ -122,6 +122,22 @@ fn bind_expr(
 }
 
 ///|
+// Without a declared schema, an unqualified reference could mean a physical
+// column or a SELECT alias. Never manufacture a column to resolve this.
+fn check_label(q : Query, e : Expr) -> Unit raise SqlError {
+  match e {
+    Col("", k) =>
+      if q.display_only.contains(k) {
+        raise Invalid(
+          "「\{k}」与输出别名重名。请写出原表达式，或用表名限定实际列",
+        )
+      }
+    Agg(_, _, Some(arg)) => check_label(q, arg)
+    _ => ()
+  }
+}
+
+///|
 fn catalog(queries : Array[Query]) -> Catalog raise SqlError {
   let c : Catalog = { tables: [], literals: [], numeric: [], }
   for q in queries {
@@ -133,6 +149,7 @@ fn catalog(queries : Array[Query]) -> Catalog raise SqlError {
       raise Invalid("HAVING 需要分组或 SELECT 聚合")
     }
     for e in q.keys {
+      check_label(q, e)
       bind_expr(c, q, e, false, false)
     }
     for e in q.fields {
@@ -142,9 +159,11 @@ fn catalog(queries : Array[Query]) -> Catalog raise SqlError {
       p.visit(e => bind_expr(c, q, e, false, false))
     }
     if q.filter is Some(p) {
+      p.visit(e => check_label(q, e))
       p.visit(e => bind_expr(c, q, e, false, false))
     }
     if q.having is Some(p) {
+      p.visit(e => check_label(q, e))
       p.visit(e => bind_expr(c, q, e, true, false))
     }
   }

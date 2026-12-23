@@ -50,6 +50,7 @@ priv struct Source {
 priv struct Query {
   fields : Array[Expr]
   labels : Array[String]
+  display_only : Array[String]
   distinct : Bool
   base : Source
   join : (Bool, Source, Pred)?
@@ -226,6 +227,22 @@ fn is_ident(s : String) -> Bool {
     | "filter"
     | "over"
     | "window"
+    | "insert"
+    | "delete"
+    | "update"
+    | "drop"
+    | "create"
+    | "alter"
+    | "default"
+    | "index"
+    | "primary"
+    | "unique"
+    | "constraint"
+    | "foreign"
+    | "check"
+    | "references"
+    | "set"
+    | "into"
     | "table"
     | "values"
     | "nulls"
@@ -372,6 +389,7 @@ fn parse(sql : String) -> Query raise SqlError {
   let distinct = p.take("distinct")
   let fields = []
   let labels = []
+  let display_only = []
   while true {
     let e = p.expr(true)
     fields.push(e)
@@ -380,7 +398,15 @@ fn parse(sql : String) -> Query raise SqlError {
       Lit(_) => "expr"
       Agg(op, _, _) => op
     }
-    labels.push(p.alias_name(fallback))
+    let before = p.pos
+    let label = p.alias_name(fallback)
+    if p.pos > before {
+      match e {
+        Col(_, c) if c == label => ()
+        _ => display_only.push(label)
+      }
+    }
+    labels.push(label)
     if !p.take(",") {
       break
     }
@@ -426,5 +452,5 @@ fn parse(sql : String) -> Query raise SqlError {
   guard p.peek() == "" else {
     raise Invalid("不支持的子句或多条语句「\{p.peek()}」")
   }
-  { fields, labels, distinct, base, join, filter, keys, having, }
+  { fields, labels, display_only, distinct, base, join, filter, keys, having, }
 }

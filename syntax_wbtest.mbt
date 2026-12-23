@@ -51,3 +51,14 @@ test "parser limits are errors, including deeply nested NOT" {
   assert_true(refuses("select 'a\u0000b' from t"))
   assert_true(refuses("select '" + "字".repeat(4100) + "' from t"))
 }
+
+///|
+test "token and UTF-16 size limits distinguish exact fit from overflow" {
+  let terms = "select " + "v,".repeat(126) + "v from t"
+  assert_false(refuses(terms))
+  assert_true(refuses(terms + ";"))
+  let s = "select '🦊' from t"
+  let fit = s + " ".repeat(4096 - s.length())
+  assert_false(refuses(fit))
+  assert_true(refuses(fit + " "))
+}
