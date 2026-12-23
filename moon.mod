@@ -4,6 +4,8 @@ version = "0.1.0"
 
 readme = "README.md"
 
+repository = "https://github.com/a3221174866-sudo/moonwitness-sql"
+
 license = "MIT"
 
 keywords = [ "sql", "testing", "counterexample", "wasm", "sqlite" ]
