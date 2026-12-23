@@ -112,8 +112,9 @@ test "reject missing bindings, bare columns and unsupported SUM input" {
   let db = data([[Null, Txt("2")]])
   for
     q in [
-      "select sum(v) from t", "select k,count(v) from t", "select z from t", "select k from q",
-      "select k from t a join t b on a.k=b.k", "select a.k from t", "select count(*) from t group by v having k>1",
+      "select sum('2') from t", "select k from t having count(*)>1", "select sum(v) from t",
+      "select k,count(v) from t", "select z from t", "select k from q", "select k from t a join t b on a.k=b.k",
+      "select a.k from t", "select count(*) from t group by v having k>1",
     ] {
     assert_true(fails_eval(q, db))
   }

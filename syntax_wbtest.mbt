@@ -31,16 +31,14 @@ test "comments, escaped quotes, aggregates and operator precedence" {
 test "incomplete and unsupported syntax fails closed" {
   for
     s in [
-      "", "select", "select * from a", "select a from t;", "select 1.5 from t", "select - from t",
-      "select sum(max(x)) from t", "select x from a right join b on a.k=b.k", "select count(distinct *) from t",
-      "select x from t where x = 'cut", "select a from a /*", "select x from t where x in (1)",
-      "select x from t order by x", "select x from t; delete from t", "select x from t where sum(x)>0",
+      "select x from sqlite_master", "select 10k from t", "select v+1 from t", "select a.x from a join b a on a.x=a.y",
+      "select 1 from t group by 1", "", "select", "select * from a", "select 1.5 from t",
+      "select - from t", "select sum(max(x)) from t", "select x from a right join b on a.k=b.k",
+      "select count(distinct *) from t", "select x from t where x = 'cut", "select a from a /*",
+      "select x from t where x in (1)", "select x from t order by x", "select x from t; delete from t",
+      "select x from t where sum(x)>0",
     ] {
-    if s == "select a from t;" {
-      assert_false(refuses(s))
-    } else {
-      assert_true(refuses(s))
-    }
+    assert_true(refuses(s))
   }
 }
 
