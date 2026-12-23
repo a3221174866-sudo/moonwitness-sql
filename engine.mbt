@@ -41,7 +41,7 @@ fn both(a : Truth, b : Truth) -> Truth {
 fn order(a : Cell, b : Cell) -> Int32 {
   match (a, b) {
     (Num(x), Num(y)) => x.compare(y)
-    (Txt(x), Txt(y)) => @utf8.encode(x).compare(@utf8.encode(y))
+    (Txt(x), Txt(y)) => @utf8.encode(x).lexical_compare(@utf8.encode(y))
     (Txt(_), _) => 1
     (_, Txt(_)) => -1
     (Null, Null) => 0

@@ -121,3 +121,16 @@ test "reject missing bindings, bare columns and unsupported SUM input" {
   assert_true(fails_eval("select v from t", data([[Null, Num(1000001)]])))
   assert_true(fails_eval("select v from t", db + db))
 }
+
+///|
+test "SQLite BINARY compares by byte prefix, never by byte length first" {
+  let db = data([[Null, Txt("O'Brien")], [Null, Txt("🦊")], [Null, Txt("z")]])
+  assert_true(
+    evaluate("select min(v),max(v) from t", db).rows ==
+    [[Txt("O'Brien"), Txt("🦊")]],
+  )
+  assert_true(
+    evaluate("select v from t where v>'abc'", db).rows ==
+    [[Txt("🦊")], [Txt("z")]],
+  )
+}
