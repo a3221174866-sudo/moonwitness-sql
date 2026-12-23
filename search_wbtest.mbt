@@ -110,3 +110,12 @@ test "mixed-radix enumeration visits distinct assignments exactly once" {
   }
   assert_true(seen.length() == 4 * 5 * 4 * 5)
 }
+
+///|
+test "a filter on the last RHS column is reachable under a small budget" {
+  let prefix = "select a.id,b.total from a left join b on a.id=b.id where b.status="
+  guard search(prefix + "'paid'", prefix + "'open'", budget=512) is Found(w, _) else {
+    fail("starved late column")
+  }
+  assert_true(w.original.rows.length() + w.rewritten.rows.length() == 1)
+}

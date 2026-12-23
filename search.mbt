@@ -162,6 +162,7 @@ fn domain_for(c : Catalog) -> Array[Cell] {
 ///|
 priv struct Cursor {
   db : Array[Table]
+  active : Array[Int32]
   digits : Array[Int32]
   radices : Array[Array[Cell]]
   mut done : Bool
@@ -196,26 +197,69 @@ fn cursor(
     }
     db.push(Table::{ ..t, rows, })
   }
-  { db, digits: Array::make(radices.length(), 0), radices, done: false, }
+  {
+    db,
+    active: [],
+    digits: Array::make(radices.length(), 0),
+    radices,
+    done: false,
+  }
 }
 
 ///|
+// Enumerate by Hamming distance from the all-ones assignment. Each nonempty
+// support is an increasing combination of cell indices. Its digits take all
+// nonzero values before moving on to the next support. This avoids starving
+// a predicate on the last column while preserving exact exhaustion counts.
 fn Cursor::advance(cur : Cursor) -> Unit {
+  let n = cur.radices.length()
+  let subset = cur.active
+  let k = subset.length()
+  let mut carry = true
+  for pos in subset {
+    cur.digits[pos] += 1
+    if cur.digits[pos] < cur.radices[pos].length() {
+      carry = false
+      break
+    }
+    cur.digits[pos] = 1
+  }
+  if carry {
+    for pos in subset {
+      cur.digits[pos] = 0
+    }
+    let mut j = k - 1
+    while j >= 0 && subset[j] == n - k + j {
+      j -= 1
+    }
+    if j < 0 {
+      if k == n {
+        cur.done = true
+        return
+      }
+      subset.push(k)
+      for i in 0..<k {
+        subset[i] = i
+      }
+    } else {
+      subset[j] += 1
+      for i in (j + 1)..<k {
+        subset[i] = subset[i - 1] + 1
+      }
+    }
+    for pos in subset {
+      cur.digits[pos] = 1
+    }
+  }
   let mut i = 0
   for t in cur.db {
     for row in t.rows {
       for j in 0..<row.length() {
-        let k = (cur.digits[i] + 1) % cur.radices[i].length()
-        cur.digits[i] = k
-        row[j] = cur.radices[i][k]
-        if k > 0 {
-          return
-        }
+        row[j] = cur.radices[i][cur.digits[i]]
         i += 1
       }
     }
   }
-  cur.done = true
 }
 
 ///|
